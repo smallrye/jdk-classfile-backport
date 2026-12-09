@@ -34,6 +34,7 @@ import java.util.Set;
 import io.smallrye.classfile.impl.TemporaryConstantPool;
 import io.smallrye.classfile.impl.UnboundAttribute;
 import io.smallrye.classfile.impl.Util;
+import io.smallrye.classfile.impl.reflect.PreviewAccessFlags;
 
 /**
  * Models a single entry in the {@link InnerClassesAttribute}.
@@ -84,7 +85,7 @@ public sealed interface InnerClassInfo
      * @see AccessFlag.Location#INNER_CLASS
      */
     default Set<AccessFlag> flags() {
-        return AccessFlag.maskToAccessFlags(flagsMask(), AccessFlag.Location.INNER_CLASS);
+        return PreviewAccessFlags.maskToAccessFlags(flagsMask(), AccessFlag.Location.INNER_CLASS);
     }
 
     /**

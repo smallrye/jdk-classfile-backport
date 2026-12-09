@@ -295,6 +295,13 @@ public record ParserVerifier(ClassModel classModel) {
             size = 2 + 8 * ica.classes().size();
         } else if (a instanceof LineNumberTableAttribute lta) {
             size = 2 + 4 * lta.lineNumbers().size();
+        } else if (a instanceof LoadableDescriptorsAttribute lda) {
+            for (var desc : lda.loadableDescriptorSymbols()) {
+                if (desc.descriptorString().equals("V")) {
+                    errors.add(new VerifyError("illegal signature %s".formatted(desc)));
+                }
+            }
+            size = 2 + 4 * lda.loadableDescriptors().size();
         } else if (a instanceof LocalVariableTableAttribute lvta) {
             size = 2 + 10 * lvta.localVariables().size();
         } else if (a instanceof LocalVariableTypeTableAttribute lvta) {
@@ -357,10 +364,10 @@ public record ParserVerifier(ClassModel classModel) {
         } else if (a instanceof SourceIDAttribute sida) {
             sida.sourceId();
             size = 2;
-        } else if (a instanceof StackMapTableAttribute smta) {
-            size = 2 + subSize(smta.entries(), this::stackMapFrameSize);
+        } else if (a instanceof StackMapTableAttribute) {
+            size = -1; // Not sufficient info for assert unset size
         } else if (a instanceof SyntheticAttribute) {
-            size =  0;
+            size = 0;
         } else if (a instanceof UnknownAttribute) {
             size = -1;
         } else if (a instanceof CustomAttribute<?>) {

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022, 2025, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2022, 2026, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -26,6 +26,7 @@ package io.smallrye.classfile.impl;
 
 import io.smallrye.classfile.constantpool.*;
 import java.lang.constant.*;
+import java.lang.invoke.MethodHandleInfo;
 import java.lang.invoke.TypeDescriptor;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
@@ -33,11 +34,13 @@ import java.util.Arrays;
 import static io.smallrye.classfile.impl.BackportUtil.JLA;
 //import jdk.internal.access.SharedSecrets;
 //import io.smallrye.classfile.extras.constant.ClassOrInterfaceDescImpl;
+import io.smallrye.classfile.extras.constant.ConstantUtils;
 //import io.smallrye.classfile.extras.constant.PrimitiveClassDescImpl;
 import static io.smallrye.classfile.impl.BackportUtil.ArraysSupport;
 //import jdk.internal.util.ModifiedUtf;
 //import jdk.internal.vm.annotation.Stable;
 import io.smallrye.classfile.extras.constant.ExtraClassDesc;
+import io.smallrye.classfile.extras.constant.ExtraConstantDescs;
 import io.smallrye.classfile.extras.constant.ModuleDesc;
 import io.smallrye.classfile.extras.constant.PackageDesc;
 
@@ -450,6 +453,7 @@ public abstract sealed class AbstractPoolEntry {
 
         @Override
         public boolean isFieldType(ClassDesc desc) {
+            requireNonNull(desc);
             var sym = typeSym;
             if (sym != null) {
                 return sym instanceof ClassDesc cd && cd.equals(desc);
@@ -492,6 +496,7 @@ public abstract sealed class AbstractPoolEntry {
 
         @Override
         public boolean isMethodType(MethodTypeDesc desc) {
+            requireNonNull(desc);
             var sym = typeSym;
             if (sym != null) {
                 return sym instanceof MethodTypeDesc mtd && mtd.equals(desc);
@@ -630,6 +635,7 @@ public abstract sealed class AbstractPoolEntry {
 
         @Override
         public boolean matches(ClassDesc desc) {
+            requireNonNull(desc);
             var sym = this.sym;
             if (sym != null) {
                 return sym.equals(desc);
@@ -697,11 +703,14 @@ public abstract sealed class AbstractPoolEntry {
 
         @Override
         public PackageDesc asSymbol() {
-            return PackageDesc.ofInternalName(asInternalName());
+            return ConstantUtils.validateNamedPackage(PackageDesc.ofInternalName(asInternalName()));
         }
 
         @Override
         public boolean matches(PackageDesc desc) {
+            if (desc.internalName().isEmpty()) {
+                return false; // The unnamed package is not representable
+            }
             return ref1.equalsString(desc.internalName());
         }
 
@@ -733,11 +742,14 @@ public abstract sealed class AbstractPoolEntry {
 
         @Override
         public ModuleDesc asSymbol() {
-            return ModuleDesc.of(asInternalName());
+            return ConstantUtils.validateNamedModule(ModuleDesc.of(asInternalName()));
         }
 
         @Override
         public boolean matches(ModuleDesc desc) {
+            if (desc.name().isEmpty()) {
+                return false;
+            }
             return ref1.equalsString(desc.name());
         }
 
@@ -1071,11 +1083,16 @@ public abstract sealed class AbstractPoolEntry {
         }
 
         private DirectMethodHandleDesc computeSymbol() {
+            MemberRefEntry ref = reference();
+            // MethodHandleDesc factory ignores name if type is newInvokeSpecial, we must manually validate
+            if (kind() == MethodHandleInfo.REF_newInvokeSpecial && !ref.name().equalsString(ExtraConstantDescs.INIT_NAME)) {
+                throw new IllegalArgumentException("Expected name <init> for constructor, found " + ref.name());
+            }
             return this.sym = MethodHandleDesc.of(
-                    DirectMethodHandleDesc.Kind.valueOf(kind(), reference() instanceof InterfaceMethodRefEntry),
-                    ((MemberRefEntry) reference()).owner().asSymbol(),
-                    ((MemberRefEntry) reference()).nameAndType().name().stringValue(),
-                    ((MemberRefEntry) reference()).nameAndType().type().stringValue());
+                    DirectMethodHandleDesc.Kind.valueOf(kind(), ref instanceof InterfaceMethodRefEntry),
+                    ref.owner().asSymbol(),
+                    ref.name().stringValue(),
+                    ref.type().stringValue());
         }
 
         @Override

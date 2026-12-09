@@ -37,7 +37,14 @@ import java.lang.annotation.*;
 public @interface PreviewFeature {
     Feature feature();
 
+    boolean reflective() default false;
+
     enum Feature {
-        CLASSFILE_API,
+        STRICT_FIELDS,
+        VALUE_OBJECTS,
+        STRUCTURED_CONCURRENCY,
+        LAZY_CONSTANTS,
+        PREVIEW_SUPPORT,
+        TEST,
     }
 }

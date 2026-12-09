@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023, 2025, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2023, 2026, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -79,20 +79,24 @@ public record ClassRemapperImpl(Function<ClassDesc, ClassDesc> mapFunction) impl
         else if (cle instanceof NestMembersAttribute nma) 
             clb.with(NestMembersAttribute.ofSymbols(nma.nestMembers().stream()
                 .map(nm -> map(nm.asSymbol())).toList()));
-        else if (cle instanceof PermittedSubclassesAttribute psa) 
+        else if (cle instanceof PermittedSubclassesAttribute psa)
             clb.with(PermittedSubclassesAttribute.ofSymbols(
                 psa.permittedSubclasses().stream().map(ps ->
                     map(ps.asSymbol())).toList()));
-        else if (cle instanceof RuntimeVisibleAnnotationsAttribute aa) 
+        else if (cle instanceof LoadableDescriptorsAttribute pa)
+            clb.with(LoadableDescriptorsAttribute.ofSymbols(
+                pa.loadableDescriptorSymbols().stream()
+                    .map(this::map).toList()));
+        else if (cle instanceof RuntimeVisibleAnnotationsAttribute aa)
             clb.with(RuntimeVisibleAnnotationsAttribute.of(
                 mapAnnotations(aa.annotations())));
-        else if (cle instanceof RuntimeInvisibleAnnotationsAttribute aa) 
+        else if (cle instanceof RuntimeInvisibleAnnotationsAttribute aa)
             clb.with(RuntimeInvisibleAnnotationsAttribute.of(
                 mapAnnotations(aa.annotations())));
-        else if (cle instanceof RuntimeVisibleTypeAnnotationsAttribute aa) 
+        else if (cle instanceof RuntimeVisibleTypeAnnotationsAttribute aa)
             clb.with(RuntimeVisibleTypeAnnotationsAttribute.of(
                 mapTypeAnnotations(aa.annotations())));
-        else if (cle instanceof RuntimeInvisibleTypeAnnotationsAttribute aa) 
+        else if (cle instanceof RuntimeInvisibleTypeAnnotationsAttribute aa)
             clb.with(RuntimeInvisibleTypeAnnotationsAttribute.of(
                 mapTypeAnnotations(aa.annotations())));
         else

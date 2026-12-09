@@ -916,6 +916,9 @@ public final class ClassPrinterImpl {
             else if (attr instanceof PermittedSubclassesAttribute psa)
                 nodes.add(list("permitted subclasses", "subclass", psa.permittedSubclasses().stream()
                     .map(e -> e.name().stringValue())));
+            else if (attr instanceof LoadableDescriptorsAttribute pa)
+                nodes.add(list("loadable descriptors", "descriptor", pa.loadableDescriptors().stream()
+                    .map(Utf8Entry::stringValue)));
             if (verbosity == Verbosity.TRACE_ALL) {
                 if (attr instanceof EnclosingMethodAttribute ema)
                     nodes.add(map("enclosing method",

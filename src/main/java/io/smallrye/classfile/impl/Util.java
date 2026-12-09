@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022, 2025, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2022, 2026, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -28,14 +28,19 @@ import io.smallrye.classfile.*;
 import io.smallrye.classfile.attribute.CodeAttribute;
 import io.smallrye.classfile.components.ClassPrinter;
 import io.smallrye.classfile.constantpool.ClassEntry;
+import io.smallrye.classfile.constantpool.ConstantPool;
+import io.smallrye.classfile.constantpool.ConstantPoolBuilder;
 import io.smallrye.classfile.constantpool.ModuleEntry;
+import io.smallrye.classfile.constantpool.PackageEntry;
 import io.smallrye.classfile.constantpool.PoolEntry;
 import io.smallrye.classfile.constantpool.Utf8Entry;
 import java.lang.constant.ClassDesc;
 import io.smallrye.classfile.extras.constant.ExtraClassDesc;
 import java.lang.constant.MethodTypeDesc;
 import io.smallrye.classfile.extras.constant.ModuleDesc;
+import io.smallrye.classfile.extras.constant.PackageDesc;
 import io.smallrye.classfile.extras.reflect.AccessFlag;
+
 import java.util.AbstractList;
 import java.util.Collection;
 import java.util.List;
@@ -44,10 +49,12 @@ import java.util.function.Function;
 
 //import jdk.internal.access.SharedSecrets;
 //import io.smallrye.classfile.extras.constant.ClassOrInterfaceDescImpl;
+import io.smallrye.classfile.impl.reflect.PreviewAccessFlags;
 //import jdk.internal.vm.annotation.ForceInline;
 //import jdk.internal.vm.annotation.Stable;
 
 import static io.smallrye.classfile.ClassFile.ACC_STATIC;
+import static io.smallrye.classfile.extras.constant.ExtraConstantDescs.INIT_NAME;
 import static java.lang.constant.ConstantDescs.CD_double;
 import static java.lang.constant.ConstantDescs.CD_long;
 import static java.lang.constant.ConstantDescs.CD_void;
@@ -58,6 +65,8 @@ import static java.lang.constant.ConstantDescs.CD_void;
  * name strings
  */
 public final class Util {
+
+    public static final int VALUE_OBJECTS_MAJOR = ClassFile.latestMajorVersion();
 
     private Util() {
     }
@@ -189,8 +198,22 @@ public final class Util {
         return list.stream().map(TemporaryConstantPool.INSTANCE::classEntry).toList();
     }
 
+    public static List<Utf8Entry> fieldDescriptorList(List<? extends ClassDesc> list) {
+        return list.stream().map(TemporaryConstantPool.INSTANCE::utf8Entry).toList();
+    }
+
     public static List<ModuleEntry> moduleEntryList(List<? extends ModuleDesc> list) {
         return list.stream().map(ModuleDesc::name).map(TemporaryConstantPool.INSTANCE::utf8Entry).map(TemporaryConstantPool.INSTANCE::moduleEntry).toList();
+    }
+
+    public static List<PackageEntry> packageEntryList(List<? extends PackageDesc> list) {
+        return list.stream().map(TemporaryConstantPool.INSTANCE::packageEntry).toList();
+    }
+
+    public static boolean checkConstantPoolsCompatible(ConstantPool one, ConstantPool two) {
+        return one.equals(two) ||
+               one instanceof ConstantPoolBuilder cpb1 && cpb1.canWriteDirect(two) ||
+               two instanceof ConstantPoolBuilder cpb2 && cpb2.canWriteDirect(one);
     }
 
     public static void checkKind(Opcode op, Opcode.Kind k) {
@@ -242,7 +265,7 @@ public final class Util {
     public static int flagsToBits(AccessFlag.Location location, AccessFlag... flags) {
         int i = 0;
         for (AccessFlag f : flags) {
-            if (!f.locations().contains(location)) {
+            if (!f.locations().contains(location) && ! PreviewAccessFlags.locations(f).contains(location)) {
                 throw new IllegalArgumentException("unexpected flag: " + f + " use in target location: " + location);
             }
             i |= f.mask();
@@ -251,7 +274,8 @@ public final class Util {
     }
 
     public static boolean has(AccessFlag.Location location, int flagsMask, AccessFlag flag) {
-        return (flag.mask() & flagsMask) == flag.mask() && flag.locations().contains(location);
+        return (flag.mask() & flagsMask) == flag.mask() && (flag.locations().contains(location)
+                || PreviewAccessFlags.locations(flag).contains(location));
     }
 
     public static ClassDesc fieldTypeSymbol(Utf8Entry utf8) {
@@ -345,6 +369,17 @@ public final class Util {
             }
             dump.accept(" %02x".formatted(bytes[i]));
         }
+    }
+
+    public static boolean canSkipMethodInflation(ClassReader cr, MethodInfo method, BufWriterImpl buf) {
+        if (!buf.canWriteDirect(cr)) {
+            return false;
+        }
+        if (method.methodName().equalsString(INIT_NAME) &&
+                !buf.strictFieldsMatch(((ClassReaderImpl) cr).getContainedClass())) {
+            return false;
+        }
+        return true;
     }
 
     public static void writeListIndices(BufWriter writer, List<? extends PoolEntry> list) {

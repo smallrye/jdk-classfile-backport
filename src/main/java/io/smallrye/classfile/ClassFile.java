@@ -54,6 +54,7 @@ import java.util.function.Function;
 
 import io.smallrye.classfile.impl.ClassFileImpl;
 import io.smallrye.classfile.impl.TemporaryConstantPool;
+import io.smallrye.classfile.extras.PreviewFeature;
 
 import static java.util.Objects.requireNonNull;
 import static io.smallrye.classfile.extras.constant.ConstantUtils.CD_module_info;
@@ -805,6 +806,14 @@ public sealed interface ClassFile
     /** The bit mask of {@link AccessFlag#SUPER} access and property modifier. */
     int ACC_SUPER = 0x0020;
 
+    /**
+     * The bit mask of {@link AccessFlag#IDENTITY} access and property modifier.
+     *
+     * @since 28
+     */
+    @PreviewFeature(feature = PreviewFeature.Feature.VALUE_OBJECTS, reflective = true)
+    int ACC_IDENTITY = 0x0020;
+
     /** The bit mask of {@link AccessFlag#ABSTRACT} access and property modifier. */
     int ACC_ABSTRACT = 0x0400;
 
@@ -837,6 +846,14 @@ public sealed interface ClassFile
 
     /** The bit mask of {@link AccessFlag#STRICT} access and property modifier. */
     int ACC_STRICT = 0x0800;
+
+    /**
+     * The bit mask of {@link AccessFlag#STRICT_INIT} access and property modifier.
+     *
+     * @since 28
+     */
+    @PreviewFeature(feature = PreviewFeature.Feature.STRICT_FIELDS, reflective = true)
+    int ACC_STRICT_INIT = 0x0800;
 
     /** The bit mask of {@link AccessFlag#MODULE} access and property modifier. */
     int ACC_MODULE = 0x8000;

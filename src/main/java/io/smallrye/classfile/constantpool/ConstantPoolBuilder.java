@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022, 2025, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2022, 2026, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -44,6 +44,7 @@ import io.smallrye.classfile.impl.ClassReaderImpl;
 import io.smallrye.classfile.impl.SplitConstantPool;
 import io.smallrye.classfile.impl.TemporaryConstantPool;
 import io.smallrye.classfile.impl.Util;
+import io.smallrye.classfile.extras.constant.ConstantUtils;
 
 import static java.util.Objects.requireNonNull;
 
@@ -213,10 +214,12 @@ public sealed interface ConstantPoolBuilder
      * provided {@link PackageDesc}}
      *
      * @param packageDesc the symbolic descriptor for the package
+     * @throws IllegalArgumentException if the symbolic descriptor represents
+     *         an unnamed package
      * @see PackageEntry#asSymbol() PackageEntry::asSymbol
      */
     default PackageEntry packageEntry(PackageDesc packageDesc) {
-        return packageEntry(utf8Entry(packageDesc.internalName()));
+        return packageEntry(utf8Entry(ConstantUtils.validateNamedPackage(packageDesc).internalName()));
     }
 
     /**
@@ -233,10 +236,12 @@ public sealed interface ConstantPoolBuilder
      * {@link ModuleDesc}}
      *
      * @param moduleDesc the symbolic descriptor for the module
+     * @throws IllegalArgumentException if {@code moduleDesc} represents an
+     *         unnamed module
      * @see ModuleEntry#asSymbol() ModuleEntry::asSymbol
      */
     default ModuleEntry moduleEntry(ModuleDesc moduleDesc) {
-        return moduleEntry(utf8Entry(moduleDesc.name()));
+        return moduleEntry(utf8Entry(ConstantUtils.validateNamedModule(moduleDesc).name()));
     }
 
     /**
@@ -421,7 +426,7 @@ public sealed interface ConstantPoolBuilder
      * @see InvokeDynamicEntry#asSymbol() InvokeDynamicEntry::asSymbol
      */
     default InvokeDynamicEntry invokeDynamicEntry(DynamicCallSiteDesc dcsd) {
-        var ret = invokeDynamicEntry(bsmEntry((DirectMethodHandleDesc)dcsd.bootstrapMethod(), List.of(dcsd.bootstrapArgs())), nameAndTypeEntry(dcsd.invocationName(), dcsd.invocationType()));
+        var ret = invokeDynamicEntry(bsmEntry((DirectMethodHandleDesc) dcsd.bootstrapMethod(), List.of(dcsd.bootstrapArgs())), nameAndTypeEntry(dcsd.invocationName(), dcsd.invocationType()));
         ((AbstractPoolEntry.InvokeDynamicEntryImpl) ret).sym = dcsd;
         return ret;
     }

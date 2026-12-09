@@ -43,6 +43,7 @@ public class ProcessPatch {
         new Replacement("java(.)lang.reflect.(AccessFlag|ClassFileFormatVersion)", "io$1smallrye$1classfile$1extras$1reflect$1$2"),
         new Replacement("java(.)lang.constant.(ModuleDesc|PackageDesc)", "io$1smallrye$1classfile$1extras$1constant$1$2"),
         new Replacement("jdk(.)internal.constant.(ModuleDescImpl|PackageDescImpl|ConstantUtils)", "io$1smallrye$1classfile$1extras$1constant$1$2"),
+        new Replacement("jdk(.)internal.reflect.(AccessFlagSet|PreviewAccessFlags)", "io$1smallrye$1classfile$1impl$1reflect$1$2"),
         new Replacement("ConstantDescs\\.INIT_NAME", "ExtraConstantDescs.INIT_NAME"),
         new Replacement("ConstantDescs\\.CLASS_INIT_NAME", "ExtraConstantDescs.CLASS_INIT_NAME"),
         new Replacement("ClassDesc\\.ofInternalName", "ExtraClassDesc.ofInternalName"),
